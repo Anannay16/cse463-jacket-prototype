@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jacket Checkout Prototype (final)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, plain retail; status words do the work, nothing shouts.
+   IDEA: a shop counter that always shows what you picked and what it will cost.
+   PICTURE: a quilted jacket drawn in the colour you choose.
+   COLOUR and TYPE: white ground, near-black ink and buttons, green = available, amber = later, red = sold out. Figtree.
+   LAYOUT: one column of choices beside a persistent order summary; stacks under 760px. */
+:root{color-scheme:light;--bg:#fff;--soft:#f4f4f2;--line:#dcdcd8;--ink:#1b1b19;--mute:#5d5d58;--ok:#16704f;--okbg:#e7f4ee;--pre:#8a5a00;--prebg:#fdf3df;--bad:#b3261e;--badbg:#fdeceb;--focus:#2457c5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.demo{background:#26262a;color:#f1f1ee;font-size:13px;padding:8px max(4vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.demo span{flex:1 1 320px}
+.demo button{background:transparent;border:1px solid #8a8a90;color:#fff;border-radius:6px;padding:6px 10px;min-height:34px}
+header{display:flex;align-items:center;gap:16px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.02em;background:none;border:0;padding:0}
+.search{flex:1 1 260px;display:flex;border:1px solid var(--line);border-radius:999px;padding:0 6px 0 16px;align-items:center;max-width:520px}
+.search input{border:0;flex:1;padding:10px 0;font-size:16px;background:transparent}
+.search input:focus{outline:none}.search:focus-within{outline:3px solid var(--focus)}
+.bagbtn{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600}
+main{padding:24px max(4vw,16px) 80px;max-width:1240px;margin:0 auto}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:19px;margin:0 0 10px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:8px;padding:12px 20px;min-height:48px;font-weight:600}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn[disabled]{background:#c9c9c4;border-color:#c9c9c4;color:#4a4a46;cursor:not-allowed}
+.link{background:none;border:0;padding:4px 0;color:var(--focus);text-decoration:underline;font-weight:500;min-height:32px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:6px}
+.card:hover{border-color:var(--ink)}
+.art{background:var(--soft);border-radius:10px;aspect-ratio:4/3;position:relative}
+.art svg{position:absolute;inset:8%;width:84%;height:84%}
+.price{font-weight:700;font-size:18px;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:6px;background:var(--soft);margin-right:4px}
+.pk{font-size:15px;font-weight:600;line-height:1.3;display:flex;gap:6px;align-items:baseline}.pk i{font-style:normal;font-weight:700}.pk.yes{color:var(--ok)}.pk.no{color:var(--ink)}.pk.no i{color:var(--bad)}
+.fact{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0 4px}.fact .pk{font-size:17px}.fact p{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sugg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;min-height:44px;text-align:left;font-size:15px}.sugg button:hover{border-color:var(--ink)}
+.dots{display:flex;gap:5px}.dots i{width:14px;height:14px;border-radius:50%;border:1px solid #0003}
+.st{font-size:14px;font-weight:600}.st.in{color:var(--ok)}.st.pre{color:var(--pre)}.st.out{color:var(--bad)}
+.pdp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;margin-top:12px}
+.pdp .art{aspect-ratio:1;position:sticky;top:12px}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.sw{border:2px solid transparent;background:#fff;border-radius:10px;padding:6px;width:86px;text-align:center;font-size:13px;line-height:1.25}
+.sw b{display:block;width:40px;height:40px;border-radius:50%;margin:0 auto 4px;border:1px solid #0002}
+.sw[aria-pressed=true]{border-color:var(--ink)}
+.sizes{display:flex;gap:8px;flex-wrap:wrap}
+.sz{min-width:64px;min-height:52px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;line-height:1.15}
+.sz small{display:block;font-size:12px;color:var(--mute)}
+.sz.out{color:#77776f;background:repeating-linear-gradient(135deg,#fff 0 6px,#f1f1ee 6px 8px)}.sz.out small{color:var(--bad)}
+.sz[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+.field{margin:18px 0}
+.sel{background:var(--soft);border-radius:10px;padding:12px 14px;margin:18px 0}
+.alert{border-radius:10px;padding:14px 16px;margin:14px 0;background:var(--badbg);border:1px solid #f0b9b5}
+.alert.pre{background:var(--prebg);border-color:#efd197}
+.alts{display:grid;gap:8px;margin-top:10px}
+.alt{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 12px;text-align:left;min-height:48px}
+.ship{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px}
+.qty button{width:44px;height:44px;border:0;background:none;font-size:20px}.qty span{width:32px;text-align:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:32px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px}
+.sum{background:var(--soft);border-radius:12px;padding:18px;position:sticky;top:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.row b,.row span:last-child{white-space:nowrap}
+.tot{border-top:1px solid var(--line);margin-top:8px;padding-top:10px;font-size:18px;font-weight:700}
+.line{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.line .art{aspect-ratio:1}
+.mini{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;margin-bottom:10px}.mini .art{aspect-ratio:1}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 18px;flex-wrap:wrap;font-size:14px}
+.steps li{padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.steps li.on{background:var(--ink);color:#fff}.steps li.done{color:var(--ok)}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+.inp{width:100%;border:1px solid #9a9a94;border-radius:8px;padding:11px 12px;font-size:16px;background:#fff}
+.inp.err{border:2px solid var(--bad)}
+.errt{color:var(--bad);font-size:14px;margin-top:4px;font-weight:600}
+.fgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.fgrid>div{grid-column:span 6}.fgrid .h{grid-column:span 3}.fgrid .t{grid-column:span 2}
+.radio{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;font-weight:400}
+.radio input{width:20px;height:20px;margin-top:3px}
+.radio.on{border:2px solid var(--ink)}
+.rv{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;padding:16px;z-index:5}
+.sheet{background:#fff;border-radius:14px;padding:22px;width:min(480px,100%)}
+.okhead{display:flex;gap:8px;align-items:center;color:var(--ok);font-weight:700;font-size:19px;margin-bottom:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:10px;display:flex;gap:14px;align-items:center;z-index:6;max-width:92vw}
+.toast button{background:none;border:0;color:#9cc3ff;text-decoration:underline;font-weight:600}
+.badge{background:#ffe14d;color:#1b1b19;font-weight:700;font-size:14px;padding:6px 10px;border-radius:6px}
+.timeline{display:flex;gap:0;margin:16px 0;flex-wrap:wrap}
+.timeline div{flex:1 1 110px;border-top:4px solid var(--line);padding-top:8px;font-size:14px;color:var(--mute)}
+.timeline div.on{border-color:var(--ok);color:var(--ink);font-weight:600}
+.guide{border:1px solid var(--line);border-radius:8px;margin-top:8px;font-size:14px;width:100%;border-collapse:collapse}
+.guide td,.guide th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+@media(max-width:760px){.pdp,.two{grid-template-columns:minmax(0,1fr)}.pdp .art,.sum{position:static}.fgrid .h,.fgrid .t{grid-column:span 6}h1{font-size:26px}}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:0}}}
+</style>
+</head>
+<body>
+<div class="demo" role="note"><span id="badge"></span><span><b>CSE 463 student prototype · final version (revised after usability testing)</b> — redesign concept based on the uniqlo.com jacket workflow. Not affiliated with UNIQLO. Stock, prices, dates and orders are simulated; no payment is taken.</span><button id="lbl" type="button">Hide state labels</button><button id="reset" type="button">Reset prototype</button></div>
+<div id="app"></div>
+<script>
+{
+const COLORS={navy:['Navy','#27314a'],gray:['Light Gray','#c9cbc8'],black:['Black','#232323'],brown:['Brown','#7b6253'],green:['Dark Green','#3d5446'],olive:['Olive','#5d5f3c'],beige:['Beige','#cdb99c']};
+const SIZES=['XS','S','M','L','XL','XXL'];
+const P=[
+ {id:'sdp',name:'Seamless Down Parka',fit:'Men',price:149.9,pack:false,long:true,desc:'Long down parka for cold days.',colors:{black:'in',olive:'in',beige:'in'}},
+ {id:'puff',name:'PUFFTECH Jacket',fit:'Men',price:79.9,pack:false,desc:'Padded everyday jacket with synthetic insulation.',colors:{black:'in',navy:'in',olive:'in'}},
+ {id:'uld',name:'Ultra Light Down Jacket',fit:'Unisex',price:89.9,pack:true,colors:{navy:'in',gray:'pre',black:'in',brown:'in',green:'in'},out:{green:['M','XL'],black:['XS'],brown:['L']},
+  desc:'Lightweight down that packs into the included pouch.'},
+ {id:'ldv',name:'Light Down Volume Jacket',fit:'Unisex',price:99.9,pack:true,desc:'Warmer, fuller down that still packs into the included pouch.',colors:{black:'in',brown:'in'},out:{brown:['M']}}
+];
+const DATES={in:{std:'Tue, Dec 1 – Thu, Dec 3',exp:'Wed, Nov 25 – Thu, Nov 26'},pre:{std:'Mon, Dec 14 – Wed, Dec 16',exp:'Thu, Dec 10 – Fri, Dec 11'}};
+const SHIP={std:['Standard',7.95],exp:['Express',14.95]};
+const LABELS={S1:'Find a jacket',S2:'Product page — choose options',S3:'Product page — option unavailable (recovery)',S4:'Added-to-bag confirmation',S5:'Bag — review and edit',S6:'Checkout details',S7:'Review order',S8:'Order confirmed'};
+const DETAILS={email:'alex.rivera@example.com',name:'Alex Rivera',street:'742 W Desert Bloom Dr',city:'Mesa',st:'AZ',zip:'85201'};
+const init=()=>({view:'S1',q:'',f:{pack:false,u100:false},pid:null,color:null,size:null,qty:1,bag:[],added:null,edit:null,d:{...DETAILS},ship:'std',pay:'card',errs:{},fromReview:false,order:null,toast:null,guide:false,labels:S?S.labels:true});
+let S=null;S=init();
+const app=document.getElementById('app');
+const $=n=>'$'+n.toFixed(2);
+const prod=id=>P.find(p=>p.id===id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function stock(p,c,s){const base=p.colors[c];if(!s)return base;return (p.out&&p.out[c]||[]).includes(s)?'out':base}
+const stText={in:'In stock',pre:'Pre-order · ships Dec 8',out:'Sold out'};
+function jacket(c,long){const f=COLORS[c][1];const h=long?250:200;return `<svg viewBox="0 0 240 ${h+20}" aria-hidden="true"><path d="M78 30 L120 22 L162 30 L206 70 L222 ${h-40} L196 ${h-34} L184 110 L186 ${h} L54 ${h} L56 110 L44 ${h-34} L18 ${h-40} L34 70 Z" fill="${f}" stroke="#0004" stroke-width="2"/>${Array.from({length:long?9:7},(_,i)=>`<path d="M58 ${62+i*22} H182" stroke="#0003" stroke-width="2"/>`).join('')}<path d="M120 24 V${h}" stroke="#0005" stroke-width="3"/><path d="M92 26 L120 44 L148 26" fill="none" stroke="#0005" stroke-width="3"/></svg>`}
+function totals(){const sub=S.bag.reduce((a,b)=>a+prod(b.pid).price*b.qty,0);const ship=!S.bag.length?0:(S.ship==='std'&&sub>=99?0:SHIP[S.ship][1]);const tax=Math.round(sub*8)/100;return{sub,ship,tax,tot:sub+ship+tax,n:S.bag.reduce((a,b)=>a+b.qty,0)}}
+const bagDate=()=>S.bag.some(b=>stock(prod(b.pid),b.color,b.size)==='pre')?DATES.pre:DATES.in;
+function header(){const n=totals().n;return `<header><button class="logo" data-a="home">Layer&nbsp;Co.</button><form class="search" data-form="search" role="search"><input id="q" name="q" placeholder="Search jackets" aria-label="Search jackets" value="${esc(S.q)}"><button class="link" type="submit">Search</button></form><button class="bagbtn" data-a="bag">Bag (${n})</button></header>`}
+function steps(on){const a=['Bag','Details','Review','Confirmed'];return `<ol class="steps" aria-label="Checkout progress">${a.map((s,i)=>`<li class="${i===on?'on':i<on?'done':''}" ${i===on?'aria-current="step"':''}>${i<on?'✓ ':''}${s}</li>`).join('')}</ol>`}
+function score(p){const q=S.q.trim().toLowerCase();if(!q)return 1;const n=p.name.toLowerCase();if(n.includes(q))return 3;const w=q.split(/\s+/).filter(x=>x.length>2);const hit=w.filter(x=>n.includes(x)).length;return hit===w.length?2:hit?0.5:0}
+const packLine=p=>p.pack?`<span class="pk yes"><i aria-hidden="true">✓</i>Packs into its own pouch</span>`:`<span class="pk no"><i aria-hidden="true">✕</i>Does not pack into a pouch</span>`;
+function factBox(p){const alts=P.filter(x=>x.pack&&x.id!==p.id);
+ return `<div class="fact">${packLine(p)}<p>${p.pack?'Folds into the included pouch, small enough for a backpack.':'Stays full size, so it takes more room in a bag.'}</p>${p.pack?'':`<div class="sugg" role="group" aria-label="Jackets that pack into a pouch"><span class="small mute" style="flex-basis:100%">Jackets that pack into a pouch:</span>${alts.map(x=>`<button data-a="open" data-id="${x.id}"><b>${x.name}</b> · ${$(x.price)}</button>`).join('')}</div>`}</div>`}
+function vS1(){let list=P.map(p=>({p,s:score(p)})).filter(x=>x.s>0);if(S.f.pack)list=list.filter(x=>x.p.pack);if(S.f.u100)list=list.filter(x=>x.p.price<100);list.sort((a,b)=>b.s-a.s);
+ const q=S.q.trim();
+ return `<h1>${q?`Results for “${esc(q)}”`:'Lightweight jackets'}</h1><p class="mute">${list.length} ${list.length===1?'jacket':'jackets'}${q?' · closest matches first':''}</p>
+ <div class="chips" role="group" aria-label="Filters"><button class="chip" aria-pressed="${S.f.pack}" data-a="f" data-k="pack">Packs into a pouch (${P.filter(p=>p.pack).length})</button><button class="chip" aria-pressed="${S.f.u100}" data-a="f" data-k="u100">Under $100</button>${q?`<button class="chip" data-a="clearq">Clear search ✕</button>`:''}</div>
+ ${list.length?`<div class="grid">${list.map(({p})=>{const cs=Object.keys(p.colors);return `<button class="card" data-a="open" data-id="${p.id}"><div class="art">${jacket(cs[0],p.long)}</div><span class="small mute">${p.fit} · XS–XXL</span><b>${p.name}</b><span class="price">${$(p.price)}</span>${packLine(p)}<span class="dots" aria-label="${cs.length} colors">${cs.map(c=>`<i style="background:${COLORS[c][1]}"></i>`).join('')}</span><span class="small mute">${cs.length} colors · ${Object.values(p.colors).includes('pre')||p.out?'some options limited':'all in stock'}</span></button>`}).join('')}</div>`:`<div class="panel"><b>No jackets match “${esc(q)}”.</b><p class="mute">Try fewer words, or clear the search to see all lightweight jackets.</p><button class="btn ghost" data-a="clearq">Clear search</button></div>`}`}
+function swatches(p,sel,size,act){return `<div class="swatches" role="group" aria-label="Color">${Object.keys(p.colors).map(c=>{const s=stock(p,c,size);return `<button class="sw" aria-pressed="${sel===c}" data-a="${act}" data-c="${c}"><b style="background:${COLORS[c][1]}"></b>${COLORS[c][0]}<br><span class="st ${s}">${size?(s==='out'?'Sold out in '+size:s==='pre'?'Pre-order':'In stock'):(s==='pre'?'Pre-order':p.out&&p.out[c]?'Limited sizes':'In stock')}</span></button>`}).join('')}</div>`}
+function sizes(p,c,sel,act,dis){return `<div class="sizes" role="group" aria-label="Size">${SIZES.map(s=>{const st=c?stock(p,c,s):'in';return `<button class="sz ${st==='out'?'out':''}" aria-pressed="${sel===s}" data-a="${act}" data-s="${s}" ${dis&&st==='out'?'disabled':''}>${s}${st==='out'?'<small>Sold out</small>':st==='pre'?'<small>Pre-order</small>':''}</button>`}).join('')}</div>`}
+function alternatives(p){const alts=[];Object.keys(p.colors).forEach(c=>{if(c!==S.color){const s=stock(p,c,S.size);if(s!=='out')alts.push({c,s:S.size,st:s})}});
+ const i=SIZES.indexOf(S.size);[SIZES[i-1],SIZES[i+1]].filter(Boolean).forEach(s=>{if(stock(p,S.color,s)!=='out')alts.push({c:S.color,s,st:stock(p,S.color,s)})});
+ return alts.map(a=>`<button class="alt" data-a="pickalt" data-c="${a.c}" data-s="${a.s}"><span><b>${COLORS[a.c][0]} · ${a.s}</b><br><span class="small mute">${a.c===S.color?'Same color, nearby size — check the size guide':'Same size, different color'}</span></span><span class="st ${a.st}">${a.st==='pre'?'Arrives Dec 14–16':'Arrives Dec 1–3'}</span></button>`).join('')}
+function vPDP(){const p=prod(S.pid);const st=S.color&&S.size?stock(p,S.color,S.size):null;const out=st==='out';const dt=st==='pre'?DATES.pre:DATES.in;
+ const can=S.color&&S.size&&!out;
+ const btnTxt=!S.color&&!S.size?'Choose a color and size':!S.color?'Choose a color':!S.size?'Choose a size':out?'Not available — pick an option above':'Add to bag';
+ return `<button class="link" data-a="home">← Back to jackets</button>
+ <div class="pdp"><div class="art">${jacket(S.color||Object.keys(p.colors)[0],p.long)}</div><div>
+ <span class="small mute">${p.fit} · XS–XXL</span><h1>${p.name}</h1><div class="price">${$(p.price)}</div><p class="mute" style="margin-bottom:0">${p.desc}</p>${factBox(p)}
+ <div class="field"><h2>Color${S.color?`: <span class="mute">${COLORS[S.color][0]}</span>`:''}</h2>${swatches(p,S.color,S.size,'color')}</div>
+ <div class="field"><h2>Size${S.size?`: <span class="mute">${S.size}</span>`:''} <button class="link small" data-a="guide" aria-expanded="${S.guide}">Size guide</button></h2>${sizes(p,S.color,S.size,'size',false)}
+ ${S.guide?`<table class="guide"><tr><th>Size</th><th>Chest (in)</th><th>Body length (in)</th></tr>${SIZES.map((s,i)=>`<tr><td>${s}</td><td>${34+i*3}–${36+i*3}</td><td>${26+i}</td></tr>`).join('')}</table><p class="small mute">Measurements simulated for the prototype.</p>`:''}</div>
+ ${out?`<div class="alert" role="alert"><b>${COLORS[S.color][0]} is sold out in size ${S.size}.</b><div class="small">We kept your size ${S.size} and quantity ${S.qty}. Choose one of these to continue, or keep browsing.</div><div class="alts">${alternatives(p)}</div><button class="link small" data-a="notify">Email me if ${COLORS[S.color][0]} · ${S.size} comes back (simulated)</button></div>`:''}
+ ${st==='pre'?`<div class="alert pre"><b>Pre-order:</b> ${COLORS[S.color][0]} ships Dec 8, so it arrives later than in-stock colors.</div>`:''}
+ <div class="field"><h2>Quantity</h2><div class="qty"><button data-a="qty" data-d="-1" aria-label="Decrease quantity">−</button><span aria-live="polite">${S.qty}</span><button data-a="qty" data-d="1" aria-label="Increase quantity">+</button></div></div>
+ <div class="ship"><b>Delivery to ${S.d.zip}</b>${st&&!out?'':' <span class="small mute">(for in-stock options)</span>'}<div class="row"><span>Standard · ${dt.std}</span><span>${p.price*S.qty>=99?'Free':$(7.95)}</span></div><div class="row"><span>Express · ${dt.exp}</span><span>${$(14.95)}</span></div><span class="small mute">Standard shipping is free on orders of $99 or more.</span></div>
+ <div class="sel" aria-live="polite"><b>Your selection:</b> ${S.color?COLORS[S.color][0]:'<span class="mute">no color yet</span>'} · ${S.size||'<span class="mute">no size yet</span>'} · Qty ${S.qty}${st?` — <span class="st ${st}">${stText[st]}</span>`:''}</div>
+ <button class="btn" style="width:100%" data-a="add" ${can?'':'disabled'}>${btnTxt}</button></div></div>`}
+function vS4(){const b=S.added,p=prod(b.pid),t=totals(),dt=stock(p,b.color,b.size)==='pre'?DATES.pre:DATES.in;
+ return `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sheet"><div class="okhead" id="mt">✓ Added to your bag</div>
+ <div class="mini"><div class="art">${jacket(b.color,p.long)}</div><div><b>${p.name}</b><br>${COLORS[b.color][0]} · Size ${b.size} · Qty ${b.qty}<br><b>${$(p.price*b.qty)}</b></div></div>
+ <p class="small">Standard delivery: <b>${dt.std}</b></p>
+ <div class="row"><span>Bag (${t.n} ${t.n===1?'item':'items'}) estimated total</span><b>${$(t.tot)}</b></div><p class="small mute">Includes ${t.ship?'standard shipping '+$(t.ship):'free shipping'} and estimated tax ${$(t.tax)}.</p>
+ <div style="display:grid;gap:8px;margin-top:14px"><button class="btn" data-a="bag">Review bag and check out</button><button class="btn ghost" data-a="close">Keep shopping</button><button class="link" data-a="undoadd">Undo — remove this from bag</button></div></div></div>`}
+function editor(i){const b=S.bag[i],p=prod(b.pid),e=S.edit;const st=stock(p,e.color,e.size);
+ return `<div class="panel" style="margin-top:10px"><h2>Change ${p.name}</h2><div class="field"><b>Color</b>${swatches(p,e.color,e.size,'ecolor')}</div><div class="field"><b>Size</b>${sizes(p,e.color,e.size,'esize',true)}</div>
+ ${st==='out'?`<div class="alert" role="alert"><b>${COLORS[e.color][0]} isn't available in ${e.size}.</b> Choose another size or color — your other choices are kept.</div>`:''}
+ <div class="field"><b>Quantity</b><br><div class="qty"><button data-a="eqty" data-d="-1" aria-label="Decrease quantity">−</button><span>${e.qty}</span><button data-a="eqty" data-d="1" aria-label="Increase quantity">+</button></div></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="esave" ${st==='out'?'disabled':''}>Save changes</button><button class="btn ghost" data-a="ecancel">Cancel</button></div></div>`}
+function lineItem(b,i,editable){const p=prod(b.pid),st=stock(p,b.color,b.size);
+ return `<div class="line"><div class="art">${jacket(b.color,p.long)}</div><div><b>${p.name}</b><div>Color: <b>${COLORS[b.color][0]}</b> · Size: <b>${b.size}</b> · Qty: <b>${b.qty}</b></div><div class="st ${st}">${st==='pre'?'Pre-order · ships Dec 8':'In stock'}</div>
+ ${editable&&S.edit?.i!==i?`<div style="display:flex;gap:16px"><button class="link" data-a="edit" data-i="${i}">Change color, size or quantity</button><button class="link" data-a="remove" data-i="${i}">Remove</button></div>`:''}</div><b>${$(p.price*b.qty)}</b></div>${S.edit?.i===i?editor(i):''}`}
+function summary(btn){const t=totals(),dt=bagDate();
+ return `<aside class="sum" aria-label="Order summary"><h2>Order summary</h2>${S.bag.map(b=>{const p=prod(b.pid);return `<div class="mini"><div class="art">${jacket(b.color,p.long)}</div><div class="small"><b>${p.name}</b><br>${COLORS[b.color][0]} · ${b.size} · Qty ${b.qty}<br>${$(p.price*b.qty)}</div></div>`}).join('')}
+ <div class="row"><span>Items (${t.n})</span><span>${$(t.sub)}</span></div><div class="row"><span>${SHIP[S.ship][0]} shipping<br><span class="small mute">${dt[S.ship]}</span></span><span>${t.ship?$(t.ship):'Free'}</span></div><div class="row"><span>Estimated tax (8%)</span><span>${$(t.tax)}</span></div><div class="row tot"><span>Total</span><span>${$(t.tot)}</span></div>${btn||''}</aside>`}
+function vS5(){if(!S.bag.length)return `${steps(0)}<h1>Your bag is empty</h1><p class="mute">Items you add will show here with their color, size and delivery date.</p><button class="btn" data-a="home">Find a jacket</button>`;
+ return `${steps(0)}<h1>Your bag</h1><p class="mute">Check your choices. You can change color, size or quantity here without going back.</p><div class="two"><div>${S.bag.map((b,i)=>lineItem(b,i,true)).join('')}<button class="link" data-a="home">← Keep shopping</button></div>${summary(`<button class="btn" style="width:100%;margin-top:12px" data-a="checkout" ${S.edit?'disabled':''}>${S.edit?'Save or cancel your change first':'Check out'}</button><p class="small mute">Guest checkout — no account needed. Shipping shown is an estimate for ZIP ${S.d.zip}.</p>`)}</div>`}
+function inp(k,l,cls,extra){const e=S.errs[k];return `<div class="${cls||''}"><label for="f-${k}">${l}</label><input class="inp ${e?'err':''}" id="f-${k}" name="${k}" value="${esc(S.d[k])}" ${extra||''} aria-invalid="${!!e}" ${e?`aria-describedby="e-${k}"`:''}>${e?`<div class="errt" id="e-${k}">${e}</div>`:''}</div>`}
+function vS6(){const dt=bagDate(),ek=Object.keys(S.errs);
+ return `${steps(1)}<h1>Checkout details</h1><p class="mute">Checking out as a guest. Sample details are fictional — edit them freely.</p><div class="two"><form data-form="details" novalidate>
+ ${ek.length?`<div class="alert" role="alert" tabindex="-1" id="errbox"><b>Please fix ${ek.length} ${ek.length===1?'field':'fields'} — everything else you entered is kept.</b><ul style="margin:6px 0 0;padding-left:20px">${ek.map(k=>`<li><a href="#f-${k}" style="color:var(--bad)">${S.errs[k]}</a></li>`).join('')}</ul></div>`:''}
+ <div class="panel"><h2>Contact</h2>${inp('email','Email for order updates','',`type="email" autocomplete="email"`)}</div>
+ <div class="panel" style="margin-top:16px"><h2>Delivery address</h2><div class="fgrid">${inp('name','Full name','','autocomplete="name"')}${inp('street','Street address','','autocomplete="street-address"')}${inp('city','City','h')}${inp('st','State','t','maxlength="2"')}${inp('zip','ZIP code','t','inputmode="numeric" maxlength="10"')}</div></div>
+ <div class="panel" style="margin-top:16px"><h2>Shipping speed</h2>${Object.keys(SHIP).map(k=>{const t=totals();const cost=k==='std'&&t.sub>=99?0:SHIP[k][1];return `<label class="radio ${S.ship===k?'on':''}"><input type="radio" name="ship" value="${k}" ${S.ship===k?'checked':''} data-a="ship"><span><b>${SHIP[k][0]} — ${cost?$(cost):'Free'}</b><br>Arrives ${dt[k]}</span></label>`}).join('')}</div>
+ <div class="panel" style="margin-top:16px"><h2>Payment (simulated)</h2>${[['card','Saved test card ending 4242 (fictional)'],['gift','Gift card balance $150.00 (fictional)']].map(([k,l])=>`<label class="radio ${S.pay===k?'on':''}"><input type="radio" name="pay" value="${k}" ${S.pay===k?'checked':''} data-a="pay"><span>${l}</span></label>`).join('')}</div>
+ <button class="btn" type="submit" style="margin-top:18px">${S.fromReview?'Save and return to review':'Continue to review'}</button><p class="small mute">You won't be charged until you place the order on the next step.</p></form>${summary()}</div>`}
+function vS7(){const dt=bagDate(),d=S.d;
+ return `${steps(2)}<h1>Review your order</h1><p class="mute">Nothing is charged until you place the order. Use “Change” to fix anything — the rest stays as it is.</p><div class="two"><div>
+ <div class="panel"><div class="rv"><h2>Item</h2></div>${S.bag.map((b,i)=>lineItem(b,i,true)).join('')}</div>
+ <div class="panel" style="margin-top:16px"><div class="rv"><div><h2>Delivery</h2>${esc(d.name)}<br>${esc(d.street)}<br>${esc(d.city)}, ${esc(d.st)} ${esc(d.zip)}<br><span class="mute">Updates to ${esc(d.email)}</span></div><button class="link" data-a="toDetails">Change</button></div></div>
+ <div class="panel" style="margin-top:16px"><div class="rv"><div><h2>Shipping</h2>${SHIP[S.ship][0]} — arrives <b>${dt[S.ship]}</b></div><button class="link" data-a="toDetails">Change</button></div></div>
+ <div class="panel" style="margin-top:16px"><div class="rv"><div><h2>Payment</h2>${S.pay==='card'?'Test card ending 4242 (fictional)':'Gift card (fictional)'}</div><button class="link" data-a="toDetails">Change</button></div></div></div>
+ ${summary(`<button class="btn" style="width:100%;margin-top:12px" data-a="place" ${S.edit?'disabled':''}>${S.edit?'Save or cancel your change first':'Place order — '+$(totals().tot)}</button><p class="small mute">Simulated order. No payment is taken.</p>`)}</div>`}
+function vS8(){const o=S.order;
+ return `${steps(3)}<div class="okhead" style="font-size:26px">✓ Order placed</div><h1>Thank you, ${esc(o.d.name.split(' ')[0])}. Your order is confirmed.</h1><p>Order <b>${o.id}</b> · Confirmation sent to ${esc(o.d.email)} (simulated)</p>
+ <div class="timeline" aria-label="Order status"><div class="on">✓ Confirmed<br><span class="small">Today, Nov 22</span></div><div>Packed</div><div>Shipped</div><div>Delivered<br><span class="small">${o.date}</span></div></div>
+ <div class="two"><div class="panel"><h2>What you ordered</h2>${o.bag.map(b=>{const p=prod(b.pid);return `<div class="mini"><div class="art">${jacket(b.color,p.long)}</div><div><b>${p.name}</b><br>${COLORS[b.color][0]} · Size ${b.size} · Qty ${b.qty}</div></div>`}).join('')}
+ <p><b>Arriving:</b> ${o.date} (${o.ship})<br><b>To:</b> ${esc(o.d.street)}, ${esc(o.d.city)}, ${esc(o.d.st)} ${esc(o.d.zip)}<br><b>Paid:</b> ${$(o.tot)}</p><p class="small mute">Not shipped yet. You can cancel or change this order for 30 minutes (simulated).</p></div>
+ <div class="panel"><h2>Next</h2><p>We'll email you when it ships.</p><button class="btn ghost" data-a="reset">Start over (reset prototype)</button></div></div>`}
+function view(){if(S.view==='S2'&&S.color&&S.size&&stock(prod(S.pid),S.color,S.size)==='out')return 'S3';return S.view}
+function render(focus){let v=view();let body='';
+ if((v==='S6'||v==='S7')&&!S.bag.length){S.view=v='S5'}
+ if(v==='S1')body=vS1();else if(v==='S2'||v==='S3'||v==='S4')body=vPDP();else if(v==='S5')body=vS5();else if(v==='S6')body=vS6();else if(v==='S7')body=vS7();else body=vS8();
+ app.innerHTML=header()+`<main id="main">${body}</main>`+(v==='S4'?vS4():'')+(S.toast?`<div class="toast" role="status"><span>${S.toast.msg}</span>${S.toast.undo?'<button data-a="undo">Undo</button>':''}</div>`:'');
+ const bd=document.getElementById('badge');bd.className=S.labels?'badge':'';bd.style.flex='none';bd.textContent=S.labels?`${v} · ${LABELS[v]}`:'';
+ document.getElementById('lbl').textContent=S.labels?'Hide state labels':'Show state labels';
+ if(focus){const el=document.querySelector(focus);if(el)el.focus()}}
+let tt;function toast(msg,undo){S.toast={msg,undo};clearTimeout(tt);tt=setTimeout(()=>{S.toast=null;render()},6000)}
+function go(v){S.view=v;S.toast=null;render('#main h1');window.scrollTo(0,0)}
+function readForm(f){new FormData(f).forEach((v,k)=>{if(k in S.d)S.d[k]=String(v).trim()})}
+function validate(){const e={},d=S.d;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email))e.email='Enter an email like name@example.com';if(!d.name)e.name='Enter the full name for delivery';if(!d.street)e.street='Enter a street address';if(!d.city)e.city='Enter a city';if(!/^[A-Za-z]{2}$/.test(d.st))e.st='Use a 2-letter state code, like AZ';if(!/^\d{5}$/.test(d.zip))e.zip='ZIP code must be 5 digits, like 85201';return e}
+const A={
+ home(){S.edit=null;go('S1')},bag(){S.edit=null;S.added=null;go('S5')},
+ f(t){S.f[t.dataset.k]=!S.f[t.dataset.k];render()},clearq(){S.q='';render()},
+ open(t){Object.assign(S,{pid:t.dataset.id,color:null,size:null,qty:1,guide:false});go('S2')},
+ color(t){S.color=t.dataset.c;render()},size(t){S.size=t.dataset.s;render()},guide(){S.guide=!S.guide;render()},
+ qty(t){S.qty=Math.max(1,Math.min(5,S.qty+ +t.dataset.d));render()},
+ pickalt(t){const c=t.dataset.c,s=t.dataset.s;const msg=`Switched to ${COLORS[c][0]} · ${s}. Your quantity is unchanged.`;S.color=c;S.size=s;toast(msg);render()},
+ notify(){toast(`Saved: we'd email you if ${COLORS[S.color][0]} · ${S.size} returns (simulated).`);render()},
+ add(){S.toast=null;const b={pid:S.pid,color:S.color,size:S.size,qty:S.qty};const ex=S.bag.find(x=>x.pid===b.pid&&x.color===b.color&&x.size===b.size);if(ex)ex.qty+=b.qty;else S.bag.push({...b});S.added=b;S.view='S4';render('.sheet .btn')},
+ close(){S.view='S2';render()},
+ undoadd(){S.toast=null;const b=S.added,i=S.bag.findIndex(x=>x.pid===b.pid&&x.color===b.color&&x.size===b.size);if(i>-1){S.bag[i].qty-=b.qty;if(S.bag[i].qty<=0)S.bag.splice(i,1)}S.view='S2';toast('Removed from your bag. Your selection is still shown.');render()},
+ edit(t){const i=+t.dataset.i,b=S.bag[i];S.edit={i,color:b.color,size:b.size,qty:b.qty};render()},
+ ecolor(t){S.edit.color=t.dataset.c;render()},esize(t){S.edit.size=t.dataset.s;render()},eqty(t){S.edit.qty=Math.max(1,Math.min(5,S.edit.qty+ +t.dataset.d));render()},
+ esave(){const e=S.edit,b=S.bag[e.i];const before=`${COLORS[b.color][0]} · ${b.size} · Qty ${b.qty}`;Object.assign(b,{color:e.color,size:e.size,qty:e.qty});S.edit=null;toast(`Updated from ${before} to ${COLORS[b.color][0]} · ${b.size} · Qty ${b.qty}. Totals and delivery recalculated.`);render()},
+ ecancel(){S.edit=null;render()},
+ remove(t){const i=+t.dataset.i;const b=S.bag.splice(i,1)[0];S.lastRemoved={b,i};toast(`Removed ${COLORS[b.color][0]} · ${b.size}.`,true);render()},
+ undo(){if(S.lastRemoved){S.bag.splice(S.lastRemoved.i,0,S.lastRemoved.b);S.lastRemoved=null}S.toast=null;render()},
+ checkout(){S.errs={};S.fromReview=false;go('S6')},
+ ship(t){S.ship=t.value;render()},pay(t){S.pay=t.value;render()},
+ toDetails(){S.edit=null;S.fromReview=true;S.errs={};go('S6')},
+ place(){const t=totals();S.order={id:'LC-'+(48213+S.bag.length),bag:S.bag.map(b=>({...b})),d:{...S.d},tot:t.tot,date:bagDate()[S.ship],ship:SHIP[S.ship][0]+' shipping'};S.bag=[];go('S8')},
+ reset(){doReset()}
+};
+function doReset(){const l=S.labels;S=init();S.labels=l;clearTimeout(tt);render();window.scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.tagName==='INPUT')return;e.preventDefault();A[t.dataset.a]&&A[t.dataset.a](t)});
+document.addEventListener('change',e=>{const t=e.target;if(t.matches('input[type=radio][data-a]')){const f=t.closest('form');if(f)readForm(f);A[t.dataset.a](t)}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.dataset.form==='search'){S.q=f.q.value;S.f={pack:false,u100:false};go('S1');return}
+ if(f.dataset.form==='details'){readForm(f);S.errs=validate();if(Object.keys(S.errs).length){render('#errbox');return}S.fromReview=false;go('S7')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&view()==='S4'){S.view='S2';render()}});
+document.getElementById('reset').onclick=doReset;
+document.getElementById('lbl').onclick=()=>{S.labels=!S.labels;render()};
+render();
+}
+</script>
+</body>
+</html>
